@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PromptCraft — AI Website Builder</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom Scrollbar for IDE feel */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.3);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.5);
+        }
+        /* Subtle pulsing animation for generating state */
+        @keyframes pulse-border {
+            0%, 100% { border-color: rgba(99, 102, 241, 0.4); }
+            50% { border-color: rgba(168, 85, 247, 0.9); }
+        }
+        .generating-glow {
+            animation: pulse-border 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#0B0F19] dark:text-slate-100 h-screen w-screen overflow-hidden flex flex-col transition-colors duration-200">
+
+    <!-- Top Navigation Bar -->
+    <header class="h-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1422] px-4 flex items-center justify-between shrink-0 z-20">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-sm tracking-tight flex items-center gap-2">
+                    PromptCraft
+                    <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">AI Builder</span>
+                </h1>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Theme Toggle (Dark/Light IDE) -->
+            <button id="themeToggle" class="p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Toggle IDE Theme">
+                <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+                <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+            </button>
+
+            <!-- Mobile Panel Switcher -->
+            <div class="flex md:hidden bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg">
+                <button id="mobileTabPrompt" class="px-2.5 py-1 text-xs font-medium rounded-md bg-white dark:bg-slate-700 shadow-sm">Prompt</button>
+                <button id="mobileTabPreview" class="px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 dark:text-slate-400">Preview</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Split-Screen Workspace -->
+    <main class="flex-1 flex overflow-hidden relative">
+
+        <!-- LEFT PANEL: Prompt & Refinement Chat -->
+        <aside id="leftPanel" class="w-full md:w-[380px] lg:w-[420px] shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1422] flex flex-col h-full z-10 transition-all">
+            
+            <!-- Quick Start & Style Config -->
+            <div class="p-4 border-b border-slate-200 dark:border-slate-800 space-y-3 shrink-0">
+                <div>
+                    <label class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2 block">Quick Start Templates</label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="applyQuickPrompt('SaaS Landing Page')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-500/20 hover:text-indigo-600 dark:hover:text-indigo-300 border border-slate-200 dark:border-slate-700 transition-all">🚀 SaaS Landing</button>
+                        <button onclick="applyQuickPrompt('Coffee Shop')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-500/20 hover:text-indigo-600 dark:hover:text-indigo-300 border border-slate-200 dark:border-slate-700 transition-all">☕ Coffee Shop</button>
+                        <button onclick="applyQuickPrompt('Developer Portfolio')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-500/20 hover:text-indigo-600 dark:hover:text-indigo-300 border border-slate-200 dark:border-slate-700 transition-all">💻 Dev Portfolio</button>
+                        <button onclick="applyQuickPrompt('Fitness Studio')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-500/20 hover:text-indigo-600 dark:hover:text-indigo-300 border border-slate-200 dark:border-slate-700 transition-all">💪 Fitness Studio</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="styleSelect" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5 block">Style / Theme</label>
+                    <select id="styleSelect" class="w-full text-xs rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-200">
+                        <option value="Modern Dark">Modern Dark (Sleek, glowing accents, slate/indigo)</option>
+                        <option value="Clean Light">Clean Light (Crisp white, subtle borders, airy)</option>
+                        <option value="Vibrant Startup">Vibrant Startup (Bold gradients, high energy)</option>
+                        <option value="Minimalist Serif">Minimalist Serif (Editorial, warm neutrals, classic)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Chat / Refinement History -->
+            <div id="chatHistory" class="flex-1 overflow-y-auto p-4 space-y-4">
+                <!-- Initial System Welcome Message -->
+                <div class="flex gap-3">
+                    <div class="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center shrink-0 mt-0.5 border border-indigo-500/20">
+                        <i data-lucide="bot" class="w-4 h-4"></i>
+                    </div>
+                    <div class="text-xs leading-relaxed text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800/60 p-3 rounded-xl rounded-tl-none border border-slate-200/60 dark:border-slate-700/60">
+                        <p class="font-medium text-slate-900 dark:text-white mb-1">Welcome to PromptCraft!</p>
+                        <p>I've loaded a default UI Designer portfolio in the live preview. Describe a new website below, or ask me to tweak the current one (e.g., <em>"Change the primary color to emerald green"</em> or <em>"Add a pricing section"</em>).</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Prompt Input Box -->
+            <div class="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-[#0B0F19]/50 shrink-0">
+                <div class="relative rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus-within:ring-2 focus-within:ring-indigo-500/50 focus-within:border-indigo-500 transition-all shadow-sm">
+                    <textarea id="promptInput" rows="3" placeholder="Describe your website or a refinement tweak..." class="w-full bg-transparent text-sm p-3 pb-12 focus:outline-none resize-none placeholder-slate-400 dark:placeholder-slate-500"></textarea>
+                    
+                    <div class="absolute bottom-2 left-2 right-2 flex items-center justify-between">
+                        <span class="text-[10px] text-slate-400 pl-1 hidden sm:inline">Press Ctrl+Enter to send</span>
+                        <button id="generateBtn" onclick="handleGenerate()" class="ml-auto flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-medium shadow-md shadow-indigo-500/20 transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed">
+                            <i data-lucide="wand-2" class="w-3.5 h-3.5" id="generateIcon"></i>
+                            <span id="generateBtnText">Generate Website</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- RIGHT PANEL: Live Preview & Code Viewer -->
+        <section id="rightPanel" class="flex-1 flex flex-col bg-slate-100 dark:bg-[#070A11] h-full overflow-hidden hidden md:flex">
+            
+            <!-- Top Toolbar -->
+            <div class="h-12 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F1422] px-4 flex items-center justify-between shrink-0">
+                
+                <!-- Preview / Code Switcher -->
+                <div class="flex items-center bg-slate-100 dark:bg-slate-800/80 p-1 rounded-lg border border-slate-200/80 dark:border-slate-700/80">
+                    <button id="btnViewPreview" onclick="switchView('preview')" class="flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all">
+                        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                        Preview
+                    </button>
+                    <button id="btnViewCode" onclick="switchView('code')" class="flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">
+                        <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+                        Code
+                    </button>
+                </div>
+
+                <!-- Device Viewport Toggles (only visible in Preview mode) -->
+                <div id="viewportControls" class="hidden sm:flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-lg border border-slate-200/80 dark:border-slate-700/80">
+                    <button onclick="setViewport('desktop')" id="vpDesktop" class="p-1.5 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all" title="Desktop (100%)">
+                        <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button onclick="setViewport('tablet')" id="vpTablet" class="p-1.5 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all" title="Tablet (768px)">
+                        <i data-lucide="tablet" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button onclick="setViewport('mobile')" id="vpMobile" class="p-1.5 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all" title="Mobile (375px)">
+                        <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+
+                <!-- Actions: Copy & Download -->
+                <div class="flex items-center gap-2">
+                    <button onclick="copyCode()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Copy Code</span>
+                    </button>
+                    <button onclick="downloadCode()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 transition-colors">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Download HTML</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Content Area: Live Preview Iframe -->
+            <div id="previewContainer" class="flex-1 flex items-center justify-center p-2 sm:p-4 overflow-hidden relative">
+                <!-- Loading Overlay -->
+                <div id="loadingOverlay" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-sm z-30 flex flex-col items-center justify-center text-white">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center mb-4 animate-bounce shadow-xl shadow-indigo-500/30">
+                        <i data-lucide="sparkles" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <p class="text-sm font-semibold tracking-wide">Designing & coding your website...</p>
+                    <p class="text-xs text-slate-300 mt-1">Generating responsive HTML + Tailwind CSS</p>
+                </div>
+
+                <!-- Iframe Wrapper -->
+                <div id="iframeWrapper" class="w-full h-full transition-all duration-300 ease-in-out rounded-xl overflow-hidden shadow-2xl border border-slate-300 dark:border-slate-700/80 bg-white">
+                    <iframe id="previewFrame" sandbox="allow-scripts allow-same-origin" class="w-full h-full border-0 bg-white"></iframe>
+                </div>
+            </div>
+
+            <!-- Content Area: Code Viewer -->
+            <div id="codeContainer" class="flex-1 hidden overflow-hidden bg-[#0D1117] relative">
+                <div class="h-full overflow-auto p-4">
+                    <pre><code id="codeDisplay" class="font-mono text-xs leading-relaxed text-emerald-300 whitespace-pre-wrap break-all"></code></pre>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Custom Toast Notification (No alert() used!) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-medium shadow-xl">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
+        <span id="toastMessage">Notification</span>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Gemini API Configuration (Leave apiKey empty; runtime provides it)
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        // Quick-start prompt presets
+        const quickPrompts = {
+            'SaaS Landing Page': 'Build a modern SaaS landing page for "PulseFlow", an AI analytics platform. Include a sticky navbar, hero section with CTA and dashboard mockup, 3-column features grid, pricing cards (Free, Pro, Enterprise), and a clean footer.',
+            'Coffee Shop': 'Create a warm, inviting website for "Roast & Ritual", an artisanal specialty coffee shop. Include a hero banner, featured menu grid with prices, our story section, opening hours, and a location/contact footer.',
+            'Developer Portfolio': 'Design a sleek developer portfolio for "Alex Rivera", a Full-Stack Engineer. Include a hero intro, tech stack badges, 4 featured project cards with live/GitHub links, experience timeline, and a contact form.',
+            'Fitness Studio': 'Build a high-energy website for "Veloce Fit", a boutique HIIT and cycling studio. Include a bold hero section, class schedule grid, trainer spotlights, membership plans, and a trial booking CTA.'
+        };
+
+        // Pre-loaded default website so the user sees it working immediately on load
+        const defaultWebsiteHTML = `<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maya Lin — UI/UX Designer</title>
+    <script src="https://cdn.tailwindcss.com"><\/script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>body { font-family: 'Inter', sans-serif; }</style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
+    <!-- Navbar -->
+    <nav class="sticky top-0 z-50 backdrop-blur-md bg-slate-950/80 border-b border-slate-800/80">
+        <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+            <a href="#" class="text-lg font-bold tracking-tight">maya<span class="text-indigo-500">.design</span></a>
+            <div class="hidden sm:flex items-center gap-8 text-sm text-slate-400">
+                <a href="#work" class="hover:text-white transition">Work</a>
+                <a href="#about" class="hover:text-white transition">About</a>
+                <a href="#contact" class="px-4 py-2 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition">Let's Talk</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="max-w-6xl mx-auto px-6 py-24 md:py-32 text-center md:text-left flex flex-col md:flex-row items-center gap-12">
+        <div class="flex-1 space-y-6">
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">Available for Freelance Projects</span>
+            <h1 class="text-4xl md:text-6xl font-bold tracking-tight leading-tight">
+                Crafting digital <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">experiences</span> that feel effortless.
+            </h1>
+            <p class="text-slate-400 text-lg max-w-xl leading-relaxed">
+                Senior UI/UX Designer specializing in design systems, SaaS interfaces, and interactive prototypes that convert users into advocates.
+            </p>
+            <div class="flex flex-wrap justify-center md:justify-start gap-4 pt-2">
+                <a href="#work" class="px-6 py-3 rounded-xl bg-white text-slate-950 font-semibold hover:bg-slate-200 transition">View Selected Work</a>
+                <a href="#contact" class="px-6 py-3 rounded-xl border border-slate-700 hover:border-slate-500 text-slate-200 font-medium transition">Contact Me</a>
+            </div>
+        </div>
+        <div class="w-64 h-64 md:w-80 md:h-80 rounded-3xl bg-gradient-to-br from-indigo-600/30 to-purple-600/30 border border-indigo-500/30 p-3 flex items-center justify-center shrink-0">
+            <div class="w-full h-full rounded-2xl bg-slate-900 flex flex-col items-center justify-center p-6 text-center border border-slate-800">
+                <div class="text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">7+</div>
+                <div class="text-sm text-slate-400 mt-2">Years shaping modern digital products</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Selected Work Grid -->
+    <section id="work" class="max-w-6xl mx-auto px-6 py-16 border-t border-slate-800/80">
+        <h2 class="text-2xl md:text-3xl font-bold mb-10">Selected Work</h2>
+        <div class="grid md:grid-cols-2 gap-8">
+            <div class="group rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden hover:border-indigo-500/50 transition">
+                <div class="h-56 bg-gradient-to-br from-indigo-900/50 to-slate-900 flex items-center justify-center p-6">
+                    <div class="w-full h-full rounded-xl bg-slate-950/60 border border-slate-700/50 flex items-center justify-center text-slate-500 text-sm">Fintech Dashboard UI</div>
+                </div>
+                <div class="p-6">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="text-xl font-semibold">NovaPay Analytics</h3>
+                        <span class="text-xs px-2.5 py-1 rounded bg-slate-800 text-slate-400">Product Design</span>
+                    </div>
+                    <p class="text-slate-400 text-sm">Redesigned the core merchant dashboard, increasing daily active engagement by 42%.</p>
+                </div>
+            </div>
+            <div class="group rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden hover:border-purple-500/50 transition">
+                <div class="h-56 bg-gradient-to-br from-purple-900/40 to-slate-900 flex items-center justify-center p-6">
+                    <div class="w-full h-full rounded-xl bg-slate-950/60 border border-slate-700/50 flex items-center justify-center text-slate-500 text-sm">Mobile Wellness App</div>
+                </div>
+                <div class="p-6">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="text-xl font-semibold">Aura Mindfulness</h3>
+                        <span class="text-xs px-2.5 py-1 rounded bg-slate-800 text-slate-400">Mobile UI</span>
+                    </div>
+                    <p class="text-slate-400 text-sm">End-to-end iOS design system and soothing micro-interactions for 200k+ subscribers.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="max-w-3xl mx-auto px-6 py-20 text-center">
+        <h2 class="text-3xl font-bold mb-4">Have a project in mind?</h2>
+        <p class="text-slate-400 mb-8">Send a quick note and let's build something remarkable together.</p>
+        <form onsubmit="event.preventDefault(); this.innerHTML='<p class=text-emerald-400 font-medium>Thanks for reaching out! Message received.</p>';" class="space-y-4 text-left bg-slate-900 p-6 sm:p-8 rounded-2xl border border-slate-800">
+            <div class="grid sm:grid-cols-2 gap-4">
+                <input type="text" required placeholder="Your Name" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 focus:outline-none focus:border-indigo-500 text-sm">
+                <input type="email" required placeholder="Your Email" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 focus:outline-none focus:border-indigo-500 text-sm">
+            </div>
+            <textarea required rows="4" placeholder="Tell me about your project..." class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 focus:outline-none focus:border-indigo-500 text-sm resize-none"></textarea>
+            <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition">Send Message</button>
+        </form>
+    </section>
+
+    <footer class="border-t border-slate-800/80 py-8 text-center text-xs text-slate-500">
+        © 2026 Maya Lin Design. Built with PromptCraft AI.
+    </footer>
+</body>
+</html>`;
+
+        // Application State
+        let currentCode = defaultWebsiteHTML;
+        let isGenerating = false;
+
+        // DOM Elements
+        const previewFrame = document.getElementById('previewFrame');
+        const codeDisplay = document.getElementById('codeDisplay');
+        const promptInput = document.getElementById('promptInput');
+        const styleSelect = document.getElementById('styleSelect');
+        const chatHistory = document.getElementById('chatHistory');
+        const generateBtn = document.getElementById('generateBtn');
+        const generateBtnText = document.getElementById('generateBtnText');
+        const generateIcon = document.getElementById('generateIcon');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const iframeWrapper = document.getElementById('iframeWrapper');
+
+        // Initialize Preview & Code on load
+        function updateOutput(html) {
+            currentCode = html;
+            previewFrame.srcdoc = html;
+            codeDisplay.textContent = html;
+        }
+        updateOutput(defaultWebsiteHTML);
+
+        // Apply Quick Prompt Chip
+        function applyQuickPrompt(key) {
+            promptInput.value = quickPrompts[key] || '';
+            promptInput.focus();
+        }
+
+        // Append message to Chat/Refinement History
+        function appendChatMessage(role, text) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'flex gap-3';
+            if (role === 'user') {
+                wrapper.innerHTML = `
+                    <div class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0 mt-0.5">
+                        <i data-lucide="user" class="w-4 h-4"></i>
+                    </div>
+                    <div class="text-xs leading-relaxed text-white bg-indigo-600 p-3 rounded-xl rounded-tl-none shadow-sm">
+                        ${escapeHtml(text)}
+                    </div>
+                `;
+            } else {
+                wrapper.innerHTML = `
+                    <div class="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0 mt-0.5 border border-emerald-500/20">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                    </div>
+                    <div class="text-xs leading-relaxed text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800/60 p-3 rounded-xl rounded-tl-none border border-slate-200/60 dark:border-slate-700/60">
+                        ${escapeHtml(text)}
+                    </div>
+                `;
+            }
+            chatHistory.appendChild(wrapper);
+            lucide.createIcons();
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        // Clean Markdown code fences if the LLM wraps the HTML
+        function extractHtml(rawText) {
+            let cleaned = rawText.trim();
+            const htmlMatch = cleaned.match(/```(?:html)?\s*([\s\S]*?)```/i);
+            if (htmlMatch && htmlMatch[1]) {
+                return htmlMatch[1].trim();
+            }
+            return cleaned;
+        }
+
+        // Handle Generate / Refine Request via Gemini API
+        async function handleGenerate() {
+            const prompt = promptInput.value.trim();
+            if (!prompt || isGenerating) return;
+
+            const selectedStyle = styleSelect.value;
+            isGenerating = true;
+
+            // Update UI loading state
+            generateBtn.disabled = true;
+            generateBtnText.textContent = 'Generating...';
+            generateIcon.classList.add('animate-spin');
+            loadingOverlay.classList.remove('hidden');
+
+            appendChatMessage('user', prompt);
+            promptInput.value = '';
+
+            // On mobile, switch to preview automatically so user sees progress
+            if (window.innerWidth < 768) {
+                toggleMobilePanel('preview');
+            }
+
+            const systemPrompt = `You are an expert frontend engineer and UI/UX designer.
+Generate a complete, single-file, responsive, visually stunning HTML website using Tailwind CSS (via CDN: <script src="https://cdn.tailwindcss.com"><\/script>).
+Rules:
+1. Return ONLY raw HTML code starting with <!DOCTYPE html> and ending with </html>. Do NOT include any explanation or conversational text outside the code.
+2. Apply the requested design style/theme: "${selectedStyle}".
+3. Include realistic mock content, smooth hover states, modern spacing, rounded corners, and Google Fonts (Inter or a matching serif if requested).
+4. Make all interactive forms handle submit cleanly without alert() (show an inline confirmation message instead).
+5. If the user is asking for a tweak or refinement, modify the provided EXISTING HTML accordingly while preserving the rest of the site.`;
+
+            const userQuery = `User Request: ${prompt}
+
+Selected Theme/Style: ${selectedStyle}
+
+EXISTING HTML (modify this if the request is a refinement/tweak, otherwise create a brand-new site):
+${currentCode}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+
+            try {
+                const response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (text) {
+                    const generatedHtml = extractHtml(text);
+                    updateOutput(generatedHtml);
+                    appendChatMessage('ai', 'Website updated! Check the live preview or switch to the Code tab to inspect the HTML.');
+                    showToast('Website generated successfully!');
+                } else {
+                    appendChatMessage('ai', 'Sorry, I could not generate the HTML. Please try rephrasing your prompt.');
+                    showToast('Generation returned empty response');
+                }
+            } catch (err) {
+                appendChatMessage('ai', 'Something went wrong connecting to the AI. Please try again.');
+                showToast('Error generating website');
+            } finally {
+                isGenerating = false;
+                generateBtn.disabled = false;
+                generateBtnText.textContent = 'Generate Website';
+                generateIcon.classList.remove('animate-spin');
+                loadingOverlay.classList.add('hidden');
+            }
+        }
+
+        // Exponential backoff fetch helper
+        async function fetchWithBackoff(url, options, retries = 3, delay = 1000) {
+            for (let i = 0; i < retries; i++) {
+                const res = await fetch(url, options);
+                if (res.ok) return res;
+                if (i < retries - 1) {
+                    await new Promise(r => setTimeout(r, delay * Math.pow(2, i)));
+                } else {
+                    throw new Error(`HTTP error: ${res.status}`);
+                }
+            }
+        }
+
+        // Ctrl+Enter / Cmd+Enter to send prompt
+        promptInput.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                handleGenerate();
+            }
+        });
+
+        // Switch between Preview and Code views
+        function switchView(view) {
+            const previewContainer = document.getElementById('previewContainer');
+            const codeContainer = document.getElementById('codeContainer');
+            const viewportControls = document.getElementById('viewportControls');
+            const btnPreview = document.getElementById('btnViewPreview');
+            const btnCode = document.getElementById('btnViewCode');
+
+            if (view === 'preview') {
+                previewContainer.classList.remove('hidden');
+                codeContainer.classList.add('hidden');
+                viewportControls.classList.remove('sm:hidden');
+                btnPreview.className = 'flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all';
+                btnCode.className = 'flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+            } else {
+                previewContainer.classList.add('hidden');
+                codeContainer.classList.remove('hidden');
+                viewportControls.classList.add('sm:hidden');
+                btnCode.className = 'flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all';
+                btnPreview.className = 'flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+            }
+        }
+
+        // Device Viewport Switcher
+        function setViewport(mode) {
+            const btns = ['vpDesktop', 'vpTablet', 'vpMobile'];
+            btns.forEach(id => {
+                document.getElementById(id).className = 'p-1.5 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+            });
+
+            if (mode === 'desktop') {
+                iframeWrapper.style.width = '100%';
+                document.getElementById('vpDesktop').className = 'p-1.5 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all';
+            } else if (mode === 'tablet') {
+                iframeWrapper.style.width = '768px';
+                document.getElementById('vpTablet').className = 'p-1.5 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all';
+            } else if (mode === 'mobile') {
+                iframeWrapper.style.width = '375px';
+                document.getElementById('vpMobile').className = 'p-1.5 rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all';
+            }
+        }
+
+        // Copy HTML Code to Clipboard (iFrame safe)
+        function copyCode() {
+            const textarea = document.createElement('textarea');
+            textarea.value = currentCode;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('HTML code copied to clipboard!');
+            } catch (err) {
+                showToast('Failed to copy code');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // Download HTML file
+        function downloadCode() {
+            const blob = new Blob([currentCode], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'promptcraft-website.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Downloaded promptcraft-website.html');
+        }
+
+        // Toast Notification helper
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2600);
+        }
+
+        // IDE Dark/Light Theme Toggle
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+        });
+
+        // Mobile Tab Switcher
+        const mobileTabPrompt = document.getElementById('mobileTabPrompt');
+        const mobileTabPreview = document.getElementById('mobileTabPreview');
+        const leftPanel = document.getElementById('leftPanel');
+        const rightPanel = document.getElementById('rightPanel');
+
+        function toggleMobilePanel(panel) {
+            if (panel === 'prompt') {
+                leftPanel.classList.remove('hidden');
+                rightPanel.classList.add('hidden');
+                mobileTabPrompt.className = 'px-2.5 py-1 text-xs font-medium rounded-md bg-white dark:bg-slate-700 shadow-sm';
+                mobileTabPreview.className = 'px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 dark:text-slate-400';
+            } else {
+                leftPanel.classList.add('hidden');
+                rightPanel.classList.remove('hidden');
+                rightPanel.classList.add('flex');
+                mobileTabPreview.className = 'px-2.5 py-1 text-xs font-medium rounded-md bg-white dark:bg-slate-700 shadow-sm';
+                mobileTabPrompt.className = 'px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 dark:text-slate-400';
+            }
+        }
+        mobileTabPrompt.addEventListener('click', () => toggleMobilePanel('prompt'));
+        mobileTabPreview.addEventListener('click', () => toggleMobilePanel('preview'));
+    </script>
+</body>
+</html>
